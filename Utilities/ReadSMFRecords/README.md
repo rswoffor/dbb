@@ -7,7 +7,10 @@ The smf.properties is loaded by the read SMF script to provide default values fo
 * hlq - High level qualifier for a working data set. The script will dump the SMF records to this data set and then read and process the records.
 * recordType - The SMF record type to process. This can be a single number or a range (i.e. 0:255).
 * datasets - The SMF datasets, a comma separated list, as defined in SYS1.PARMLIB(SMFPRMxx) DSNAME option. Use this when SMF records are recorded to SMF data sets. The script dumps them with IFASMFDP.
-* logstreams - The SMF log streams, a comma separated list, as defined in SYS1.PARMLIB(SMFPRMxx) LSNAME option. Use this when SMF records are recorded to log streams. The script dumps them with IFASMFDL. If both logstreams and datasets are set, logstreams is used.
+* logstreams - The SMF log streams, a comma separated list, as defined in SYS1.PARMLIB(SMFPRMxx) DEFAULTLSNAME and LSNAME options. Use this when SMF records are recorded to log streams. The script dumps them with IFASMFDL. If both logstreams and datasets are set, logstreams is used.
+  * Use the SMFPRMxx member that is active on the system. It is selected by the `SMF=xx` statement in IEASYSxx (or `SMFPRM00` if none is specified). You can check the active options with the `D SMF,O` command.
+  * DEFAULTLSNAME is the log stream that receives all record types not directed elsewhere. If there are no LSNAME statements, DEFAULTLSNAME is the only log stream to specify, for example `logstreams=IFASMF.VS01.DATA`.
+  * If LSNAME statements exist, add those log streams to the list as well, for example `logstreams=IFASMF.VS01.DATA,IFASMF.VS01.DB2`.
 
 Provide either datasets or logstreams. The rest of the processing is the same for both.
  
@@ -24,7 +27,7 @@ This script allows a user to read SMF records, specifically the DBB SMF record. 
  <td valign="top">-h,--help</td><td valign="top">help</td>
 </tr>
 <tr>
- <td valign="top">-l,--logstreams &lt;logstreams&gt;</td><td valign="top">Comma separated list of SMF log streams, when SMF records are recorded to log streams. Takes precedence over --datasets</td>
+ <td valign="top">-l,--logstreams &lt;logstreams&gt;</td><td valign="top">Comma separated list of SMF log streams as defined in SYS1.PARMLIB(SMFPRMxx) DEFAULTLSNAME and LSNAME options, when SMF records are recorded to log streams. Takes precedence over --datasets</td>
 </tr>
 <tr>
  <td valign="top">-q,--hlq &lt;hlq&gt;</td><td valign="top">High level qualifier for working dataset.</td>
