@@ -1,9 +1,17 @@
+/*
+ * Licensed materials - Property of IBM
+ * 5655-AC5 Copyright IBM Corp. 2026
+ * All rights reserved
+ * US Government users restricted rights  -  Use, duplication or
+ * disclosure restricted by GSA ADP schedule contract with IBM Corp.
+ */
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.nio.ByteBuffer
 
 import com.ibm.dbb.build.*
+import com.ibm.jzos.FileAttribute
 import com.ibm.dbb.build.internal.Messages
 import com.ibm.dbb.build.smf.*
 
@@ -18,7 +26,7 @@ def parseArgs(String[] cliArgs){
 	cli.d(longOpt: 'datasets', args:1, valueSeparator:',', optionalArg:true, argName:'datasets','Comma separated list of SMF datasets as defined in SYS1.PARMLIB(SMFPRMxx) DSNAME option')
 	cli.l(longOpt: 'logstreams', args:1, valueSeparator:',', optionalArg:true, argName:'logstreams','Comma separated list of SMF log streams, when SMF records are recorded to log streams. Takes precedence over --datasets')
 	cli.w(longOpt: 'workDir', args:1, argName:'dir', 'Path to the output directory for the logs and the report. Default is logs')
-	cli.e(longOpt: 'logEncoding', args:1, argName:'encoding', 'Encoding of output logs. Default is EBCDIC')
+	cli.e(longOpt: 'logEncoding', args:1, argName:'encoding', 'Encoding of output logs. Default is UTF-8')
 	cli.j(longOpt: 'json', 'Also write the build metrics as JSON (SMFReport.json) in addition to the HTML report (SMFReport.html)')
 	
 	def opts = cli.parse(cliArgs)
@@ -58,6 +66,7 @@ def loadProperties(OptionAccessor opts) {
 	if (opts.l) properties.logstreams = opts.l
 	if (opts.w) properties.workDir = opts.w
 	if (opts.e) properties.logEncoding = opts.e
+	if (!properties.logEncoding) properties.logEncoding = "UTF-8"
 	if (opts.j) properties.outputJson = "true"
 	
 	// Default the output directory when it was not set by the command line or by smf.properties
@@ -184,7 +193,28 @@ def bytesToString(byte[] bytes, int offset, int length)
    return new String(newBytes, Utils.retrieveEncoding())
 }
 
-// Writes the report out to a file in the working directory. The report is HTML unless another file name is given.
+// Returns the CCSID of an encoding name such as UTF-8, ISO8859-1, IBM-1047, Cp1047 or 1047
+def getCcsid(String encoding)
+{
+	def name = encoding.trim().toUpperCase()
+	if (name in ["UTF-8", "UTF8"]) return 1208
+	if (name in ["ISO8859-1", "ISO-8859-1", "ISO_8859-1", "LATIN1"]) return 819
+	def matcher = name =~ /^(?:IBM-?|CP)?(\d+)$/
+	if (matcher.matches()) return matcher.group(1).toInteger()
+	throw new BuildException("Unsupported log encoding $encoding. Use UTF-8, ISO8859-1 or an IBM code page such as IBM-1047.")
+}
+
+// Tags a file as text in the given encoding
+def tagFile(File file, String encoding)
+{
+	if (file.exists())
+	{
+		FileAttribute.setTag(file.getPath(), new FileAttribute.Tag((char) getCcsid(encoding), true))
+	}
+}
+
+// Writes the report out to a file in the working directory, in UTF-8, and tags it as UTF-8.
+// The report is HTML unless another file name is given.
 def writeReport(StringBuffer content, String fileName = "SMFReport.html") throws BuildException
 {
 	def properties = BuildProperties.getInstance()
@@ -209,6 +239,7 @@ def writeReport(StringBuffer content, String fileName = "SMFReport.html") throws
 		if (fos != null)
 			fos.close()
 	}
+	tagFile(file, reportEncoding)
 }
 
 // Converts the merged type 122 subtype 3 records of one build (a BuildMetricsSmfRecord.ReassembledMetrics)

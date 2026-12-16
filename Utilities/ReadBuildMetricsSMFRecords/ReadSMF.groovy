@@ -1,3 +1,11 @@
+/*
+ * Licensed materials - Property of IBM
+ * 5655-AC5 Copyright IBM Corp. 2026
+ * All rights reserved
+ * US Government users restricted rights  -  Use, duplication or
+ * disclosure restricted by GSA ADP schedule contract with IBM Corp.
+ */
+
 @groovy.transform.BaseScript com.ibm.dbb.groovy.ScriptLoader baseScript
 import com.ibm.dbb.build.*
 import com.ibm.dbb.build.smf.*
@@ -90,6 +98,9 @@ repro.copy(new CopyToHFS().ddName("SYSPRINT").file(reprologFile).hfsEncoding(pro
 // Run the Dump and IDCAMS commands
 def rc = new MVSJob().executable(smfDump).executable(repro).maxRC(4).execute()
 println("IFASMFDP/IDCAMS rc=$rc")
+// Tag the logs with the encoding they were written in (UTF-8 by default)
+tools.tagFile(smflogFile, properties.logEncoding)
+tools.tagFile(reprologFile, properties.logEncoding)
 
 // The HTML report is always written. With the --json option, a JSON file is written as well.
 def jsonMode = Boolean.parseBoolean(properties.outputJson)
