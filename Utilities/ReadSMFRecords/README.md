@@ -21,7 +21,7 @@ This script allows a user to read SMF records, specifically the DBB SMF record. 
  <td valign="top">-d,--datasets &lt;datasets&gt;</td><td valign="top">Comma separated list of SMF datasets as defined in SYS1.PARMLIB(SMFPRMxx) DSNAME option</td>
 </tr>
 <tr>
- <td valign="top">-e,--logEncoding &lt;encoding&gt;</td><td valign="top">Encoding of output logs. Default is EBCDIC</td>
+ <td valign="top">-e,--logEncoding &lt;encoding&gt;</td><td valign="top">Encoding of output logs. Default is UTF-8. The logs are tagged with this encoding. The HTML report is always written in UTF-8 and tagged as UTF-8</td>
 </tr>
 <tr>
  <td valign="top">-h,--help</td><td valign="top">help</td>

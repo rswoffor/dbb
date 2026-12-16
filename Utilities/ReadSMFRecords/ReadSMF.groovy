@@ -90,6 +90,9 @@ repro.copy(new CopyToHFS().ddName("SYSPRINT").file(reprologFile).hfsEncoding(pro
 // Run the Dump and IDCAMS commands
 def rc = new MVSJob().executable(smfDump).executable(repro).maxRC(4).execute()
 println("IFASMFDP/IDCAMS rc=$rc")
+// Tag the logs with the encoding they were written in (UTF-8 by default)
+tools.tagFile(smflogFile, properties.logEncoding)
+tools.tagFile(reprologFile, properties.logEncoding)
 
 StringBuffer report = new StringBuffer()
 tools.startReport(report)

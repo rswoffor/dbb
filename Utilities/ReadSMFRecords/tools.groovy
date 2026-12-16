@@ -4,6 +4,7 @@ import java.io.IOException
 import java.nio.ByteBuffer
 
 import com.ibm.dbb.build.*
+import com.ibm.jzos.FileAttribute
 import com.ibm.dbb.build.internal.Messages
 import com.ibm.dbb.build.smf.*
 
@@ -17,7 +18,7 @@ def parseArgs(String[] cliArgs){
 	cli.d(longOpt: 'datasets', args:1, valueSeparator:',', optionalArg:true, argName:'datasets','Comma separated list of SMF datasets as defined in SYS1.PARMLIB(SMFPRMxx) DSNAME option')
 	cli.l(longOpt: 'logstreams', args:1, valueSeparator:',', optionalArg:true, argName:'logstreams','Comma separated list of SMF log streams, when SMF records are recorded to log streams. Takes precedence over --datasets')
 	cli.w(longOpt: 'workDir', args:1, argName:'dir', 'Path to the output directory for the logs and the report. Default is logs')
-	cli.e(longOpt: 'logEncoding', args:1, argName:'encoding', 'Encoding of output logs. Default is EBCDIC')
+	cli.e(longOpt: 'logEncoding', args:1, argName:'encoding', 'Encoding of output logs. Default is UTF-8')
 	
 	
 	def opts = cli.parse(cliArgs)
@@ -57,6 +58,7 @@ def loadProperties(OptionAccessor opts) {
 	if (opts.l) properties.logstreams = opts.l
 	if (opts.w) properties.workDir = opts.w
 	if (opts.e) properties.logEncoding = opts.e
+	if (!properties.logEncoding) properties.logEncoding = "UTF-8"
 	
 	// Default the output directory when it was not set by the command line or by smf.properties
 	if (!properties.workDir) properties.workDir = "logs"
@@ -182,7 +184,27 @@ def bytesToString(byte[] bytes, int offset, int length)
    return new String(newBytes, Utils.retrieveEncoding())
 }
 
-// Writes the report HTML out to a file in the working directory
+// Returns the CCSID of an encoding name such as UTF-8, ISO8859-1, IBM-1047, Cp1047 or 1047
+def getCcsid(String encoding)
+{
+	def name = encoding.trim().toUpperCase()
+	if (name in ["UTF-8", "UTF8"]) return 1208
+	if (name in ["ISO8859-1", "ISO-8859-1", "ISO_8859-1", "LATIN1"]) return 819
+	def matcher = name =~ /^(?:IBM-?|CP)?(\d+)$/
+	if (matcher.matches()) return matcher.group(1).toInteger()
+	throw new BuildException("Unsupported log encoding $encoding. Use UTF-8, ISO8859-1 or an IBM code page such as IBM-1047.")
+}
+
+// Tags a file as text in the given encoding
+def tagFile(File file, String encoding)
+{
+	if (file.exists())
+	{
+		FileAttribute.setTag(file.getPath(), new FileAttribute.Tag((char) getCcsid(encoding), true))
+	}
+}
+
+// Writes the report HTML out to a file in the working directory, in UTF-8, and tags it as UTF-8
 def writeReport(StringBuffer content) throws BuildException
 {
 	def properties = BuildProperties.getInstance()
@@ -207,6 +229,7 @@ def writeReport(StringBuffer content) throws BuildException
 		if (fos != null)
 			fos.close()
 	}
+	tagFile(file, reportEncoding)
 }
 
 // Adds HTML header, stype and body tags to report
